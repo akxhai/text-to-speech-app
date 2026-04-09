@@ -1,0 +1,269 @@
+:root {
+  --bg-start: #0f172a;
+  --bg-end: #1e293b;
+  --text-main: #f8fafc;
+  --card-bg: rgba(255, 255, 255, 0.08);
+  --card-border: rgba(255, 255, 255, 0.16);
+  --focus: #38bdf8;
+}
+
+/* Reset */
+* {
+  margin: 0;
+  padding: 0;
+  box-sizing: border-box;
+  font-family: "Poppins", "Segoe UI", sans-serif;
+}
+
+/* Background */
+body {
+  min-height: 100vh;
+  background: radial-gradient(circle at 20% 20%, #1e3a8a55 0%, transparent 40%),
+    linear-gradient(135deg, var(--bg-start), var(--bg-end));
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  color: var(--text-main);
+  overflow: hidden;
+  position: relative;
+}
+
+body::before,
+body::after {
+  content: "";
+  position: absolute;
+  width: 320px;
+  height: 320px;
+  border-radius: 50%;
+  filter: blur(50px);
+  z-index: 0;
+  pointer-events: none;
+}
+
+body::before {
+  top: -90px;
+  right: -90px;
+  background: #0ea5e94a;
+}
+
+body::after {
+  bottom: -120px;
+  left: -120px;
+  background: #22c55e33;
+}
+
+/* Main Card */
+.container {
+  background: var(--card-bg);
+  border: 1px solid var(--card-border);
+  backdrop-filter: blur(15px);
+  padding: 30px;
+  border-radius: 20px;
+  width: min(400px, 92vw);
+  box-shadow: 0 10px 30px rgba(0,0,0,0.5);
+  text-align: center;
+  transform: scale(0.98);
+  transition: all 0.3s ease;
+  position: relative;
+  z-index: 1;
+  animation: fadeUp 450ms ease;
+}
+
+/* Title */
+h1 {
+  margin-bottom: 20px;
+  font-size: clamp(1.3rem, 2.8vw, 1.6rem);
+  letter-spacing: 0.02em;
+}
+
+/* Textarea */
+textarea {
+  width: 100%;
+  height: 120px;
+  border-radius: 10px;
+  border: none;
+  padding: 10px;
+  resize: none;
+  outline: none;
+  margin-bottom: 15px;
+  font-size: 14px;
+  background: rgba(255, 255, 255, 0.92);
+  color: #0f172a;
+}
+textarea:focus {
+  height: 140px;
+}
+
+/* Dropdown */
+select {
+  width: 100%;
+  padding: 8px;
+  margin-bottom: 15px;
+  border-radius: 8px;
+  border: none;
+  outline: none;
+  background: rgba(255, 255, 255, 0.92);
+  color: #0f172a;
+}
+
+/* Sliders */
+label {
+  display: block;
+  margin: 10px 0 5px;
+  text-align: left;
+  font-size: 14px;
+}
+
+#status {
+  min-height: 1.5rem;
+  margin-bottom: 8px;
+}
+
+input[type="range"] {
+  width: 100%;
+}
+
+/* Buttons */
+.controls {
+  margin-top: 15px;
+  display: flex;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+button {
+  padding: 10px 15px;
+  border: none;
+  border-radius: 10px;
+  cursor: pointer;
+  font-weight: bold;
+  transition: transform 0.2s ease, opacity 0.2s ease, filter 0.2s ease;
+}
+
+/* Button Colors */
+#speakBtn {
+  background: #22c55e;
+  color: white;
+}
+
+#stopBtn {
+  background: #ef4444;
+  color: white;
+}
+
+#pauseBtn {
+  background: #f59e0b;
+  color: white;
+}
+
+#resumeBtn {
+  background: #3b82f6;
+  color: white;
+}
+
+#themeToggle {
+  background: #334155;
+  color: white;
+}
+
+/* Hover Effects */
+button:hover {
+  transform: scale(1.05);
+  opacity: 0.9;
+}
+
+button:active {
+  transform: translateY(1px);
+}
+
+button:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+  filter: saturate(0.5);
+}
+
+button:focus-visible,
+textarea:focus-visible,
+select:focus-visible,
+input[type="range"]:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+
+/* Responsive */
+@media (max-width: 500px) {
+  .container {
+    width: 90%;
+  }
+}
+
+/* Light Theme */
+body.light {
+  background: linear-gradient(135deg, #e2e8f0, #f8fafc);
+  color: #111;
+}
+
+body.light::before {
+  background: #2563eb22;
+}
+
+body.light::after {
+  background: #0ea5e91f;
+}
+
+body.light .container {
+  background: rgba(0, 0, 0, 0.05);
+  color: #111;
+  border-color: rgba(0, 0, 0, 0.08);
+  transition: all 0.3s ease;
+
+}
+
+body.light textarea,
+body.light select {
+  background: white;
+  color: black;
+}
+
+body.light button {
+  color: white;
+}
+
+.speaking {
+  box-shadow: 0 0 20px #22c55e;
+  transition: 0.3s;
+}
+body, .container, textarea, select {
+  transition: all 0.3s ease;
+}
+/* Wave Animation */
+.wave {
+  width: 100%;
+  height: 5px;
+  margin-top: 10px;
+  border-radius: 999px;
+  background: linear-gradient(90deg, #00c6ff, #0072ff);
+  animation: none;
+}
+
+.wave.active {
+  animation: wave 1s infinite linear;
+}
+
+@keyframes wave {
+  0% { transform: scaleX(1); }
+  50% { transform: scaleX(1.5); }
+  100% { transform: scaleX(1); }
+}
+
+@keyframes fadeUp {
+  from {
+    opacity: 0;
+    transform: translateY(10px) scale(0.98);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(0.98);
+  }
+}

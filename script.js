@@ -12,6 +12,50 @@ const resumeBtn = document.getElementById("resumeBtn");
 const toggleBtn = document.getElementById("themeToggle");
 const rateValue = document.getElementById("rateValue");
 const pitchValue = document.getElementById("pitchValue");
+const historyList = document.getElementById("historyList");
+const clearHistoryBtn = document.getElementById("clearHistoryBtn");
+
+function getHistory() {
+  return JSON.parse(localStorage.getItem("ttsHistory")) || [];
+}
+
+function renderHistory() {
+  const history = getHistory();
+
+  historyList.innerHTML = "";
+
+  if (!history.length) {
+    historyList.innerHTML = '<p class="history-empty">No previous texts yet.</p>';
+    return;
+  }
+
+  history.forEach((item) => {
+    const entry = document.createElement("article");
+    entry.className = "history-item";
+    entry.innerHTML = `
+      <p class="history-text">${item.text}</p>
+      <time class="history-time">${item.time}</time>
+    `;
+    historyList.appendChild(entry);
+  });
+}
+
+function saveToHistory(text) {
+  const history = getHistory();
+
+  history.unshift({
+    text,
+    time: new Date().toLocaleString()
+  });
+
+  localStorage.setItem("ttsHistory", JSON.stringify(history));
+  renderHistory();
+}
+
+function clearHistory() {
+  localStorage.removeItem("ttsHistory");
+  renderHistory();
+}
 
 function setControlState(mode) {
   if (mode === "speaking") {
@@ -113,6 +157,7 @@ function speakText() {
     container.classList.remove("speaking");
     wave.classList.remove("active");
     setControlState("idle");
+    saveToHistory(text);
   };
 
   speech.onerror = () => {
@@ -161,12 +206,15 @@ window.addEventListener("load", () => {
     document.body.classList.add("light");
     toggleBtn.textContent = "☀️";
   }
+
+  renderHistory();
 });
 
 speakBtn.addEventListener("click", speakText);
 stopBtn.addEventListener("click", stopText);
 pauseBtn.addEventListener("click", pauseText);
 resumeBtn.addEventListener("click", resumeText);
+clearHistoryBtn.addEventListener("click", clearHistory);
 
 toggleBtn.onclick = () => {
   document.body.classList.toggle("light");

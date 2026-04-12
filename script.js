@@ -14,6 +14,82 @@ const rateValue = document.getElementById("rateValue");
 const pitchValue = document.getElementById("pitchValue");
 const historyList = document.getElementById("historyList");
 const clearHistoryBtn = document.getElementById("clearHistoryBtn");
+const waveformBars = [];
+let waveformFrame = 0;
+let waveformPhase = 0;
+let shouldSaveHistory = false;
+
+function buildWaveform() {
+  if (!wave) {
+    return;
+  }
+
+  wave.innerHTML = "";
+  waveformBars.length = 0;
+
+  const barCount = 24;
+
+  for (let index = 0; index < barCount; index += 1) {
+    const bar = document.createElement("span");
+    bar.className = "wave-bar";
+    bar.style.setProperty("--bar-seed", (index / barCount).toFixed(3));
+    wave.appendChild(bar);
+    waveformBars.push(bar);
+  }
+}
+
+function stopWaveform() {
+  if (waveformFrame) {
+    cancelAnimationFrame(waveformFrame);
+    waveformFrame = 0;
+  }
+
+  if (!wave) {
+    return;
+  }
+
+  wave.classList.remove("active", "paused");
+
+  waveformBars.forEach((bar, index) => {
+    bar.style.transform = "scaleY(0.25)";
+    bar.style.opacity = index % 3 === 0 ? "0.55" : "0.85";
+  });
+}
+
+function animateWaveform(isPaused = false) {
+  if (!waveformBars.length) {
+    return;
+  }
+
+  const tick = () => {
+    const speechRate = Number(rate.value);
+    const speechPitch = Number(pitch.value);
+    const speedFactor = isPaused ? 0.03 : 0.08 + speechRate * 0.08 + speechPitch * 0.015;
+    const amplitudeFactor = isPaused ? 0.24 : 0.35 + speechRate * 0.18 + speechPitch * 0.12;
+
+    waveformPhase += speedFactor;
+
+    waveformBars.forEach((bar, index) => {
+      const seed = Number(bar.style.getPropertyValue("--bar-seed")) || 0;
+      const travel = waveformPhase * (1 + speechRate * 0.35);
+      const wavePulse = Math.sin(travel + seed * Math.PI * 3) * 0.5 + 0.5;
+      const shimmer = Math.cos(travel * (1.2 + speechPitch * 0.15) + index * 0.45) * 0.5 + 0.5;
+      const centerBias = 1 - Math.abs(index / Math.max(1, waveformBars.length - 1) - 0.5) * 1.3;
+      const height = isPaused
+        ? 0.28
+        : 0.2 + wavePulse * amplitudeFactor * (0.5 + shimmer * 0.35 + centerBias * 0.2);
+
+      bar.style.transform = `scaleY(${height.toFixed(3)})`;
+      bar.style.opacity = `${0.38 + wavePulse * (0.42 + speechPitch * 0.08)}`;
+    });
+
+    waveformFrame = requestAnimationFrame(tick);
+  };
+
+  stopWaveform();
+  wave.classList.add(isPaused ? "paused" : "active");
+  waveformFrame = requestAnimationFrame(tick);
+}
 
 function getHistory() {
   return JSON.parse(localStorage.getItem("ttsHistory")) || [];
@@ -32,10 +108,16 @@ function renderHistory() {
   history.forEach((item) => {
     const entry = document.createElement("article");
     entry.className = "history-item";
-    entry.innerHTML = `
-      <p class="history-text">${item.text}</p>
-      <time class="history-time">${item.time}</time>
-    `;
+
+    const textElement = document.createElement("p");
+    textElement.className = "history-text";
+    textElement.textContent = item.text;
+
+    const timeElement = document.createElement("time");
+    timeElement.className = "history-time";
+    timeElement.textContent = item.time;
+
+    entry.append(textElement, timeElement);
     historyList.appendChild(entry);
   });
 }
@@ -98,6 +180,8 @@ if ("speechSynthesis" in window) {
   populateVoices();
   speechSynthesis.onvoiceschanged = populateVoices;
   setControlState("idle");
+  buildWaveform();
+  stopWaveform();
 } else {
   status.textContent = "TTS is not supported in this browser.";
   [speakBtn, stopBtn, pauseBtn, resumeBtn].forEach((button) => {
@@ -148,22 +232,27 @@ function speakText() {
   speech.onstart = () => {
     status.textContent = "🔊 Speaking...";
     container.classList.add("speaking");
-    wave.classList.add("active");
+    shouldSaveHistory = true;
+    animateWaveform(false);
     setControlState("speaking");
   };
 
   speech.onend = () => {
     status.textContent = "✅ Finished";
     container.classList.remove("speaking");
-    wave.classList.remove("active");
+    stopWaveform();
     setControlState("idle");
-    saveToHistory(text);
+    if (shouldSaveHistory) {
+      saveToHistory(text);
+    }
+    shouldSaveHistory = false;
   };
 
   speech.onerror = () => {
     status.textContent = "❌ Error";
     container.classList.remove("speaking");
-    wave.classList.remove("active");
+    stopWaveform();
+    shouldSaveHistory = false;
     setControlState("idle");
   };
 
@@ -173,10 +262,11 @@ function speakText() {
 
 // Stop
 function stopText() {
+  shouldSaveHistory = false;
   speechSynthesis.cancel();
   status.textContent = "⏹️ Stopped";
   container.classList.remove("speaking");
-  wave.classList.remove("active");
+  stopWaveform();
   setControlState("idle");
 }
 
@@ -185,6 +275,7 @@ function pauseText() {
   if (speechSynthesis.speaking) {
     speechSynthesis.pause();
     status.textContent = "⏸️ Paused";
+    animateWaveform(true);
     setControlState("paused");
   }
 }
@@ -194,6 +285,7 @@ function resumeText() {
   if (speechSynthesis.paused) {
     speechSynthesis.resume();
     status.textContent = "▶️ Resumed";
+    animateWaveform(false);
     setControlState("speaking");
   }
 }

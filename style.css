@@ -18,14 +18,13 @@
 /* Background */
 body {
   min-height: 100vh;
-  background: radial-gradient(circle at 20% 20%, #1e3a8a55 0%, transparent 40%),
-    linear-gradient(135deg, var(--bg-start), var(--bg-end));
+  background: linear-gradient(135deg, var(--bg-start), var(--bg-end));
   display: flex;
   justify-content: center;
   align-items: center;
   color: var(--text-main);
   overflow: hidden;
-  position: relative;
+  margin: 0;
 }
 
 body::before,
@@ -54,19 +53,20 @@ body::after {
 
 /* Main Card */
 .container {
-  background: var(--card-bg);
-  border: 1px solid var(--card-border);
-  backdrop-filter: blur(15px);
-  padding: 30px;
+  background: rgba(255, 255, 255, 0.08); /* transparency */
+  backdrop-filter: blur(20px);           /* glass blur */
+  -webkit-backdrop-filter: blur(20px);   /* Safari support */
+
   border-radius: 20px;
-  width: min(400px, 92vw);
-  box-shadow: 0 10px 30px rgba(0,0,0,0.5);
+  padding: 30px;
+  width: 400px;
+
+  border: 1px solid rgba(255, 255, 255, 0.2); /* glass edge */
+  box-shadow: 0 8px 32px rgba(0,0,0,0.4);
+
   text-align: center;
-  transform: scale(0.98);
-  transition: all 0.3s ease;
+
   position: relative;
-  z-index: 1;
-  animation: fadeUp 450ms ease;
 }
 
 /* Title */
@@ -261,23 +261,55 @@ body.light .history-item {
 /* Light Theme */
 body.light {
   background: linear-gradient(135deg, #e2e8f0, #f8fafc);
-  color: #111;
+
 }
 
-body.light::before {
-  background: #2563eb22;
+.container::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  padding: 1px; /* border thickness */
+  border-radius: 20px;
+
+  background: linear-gradient(
+    120deg,
+    rgba(255,255,255,0.6),
+    rgba(255,255,255,0.1),
+    transparent
+  );
+
+  -webkit-mask:
+  mask:
+    linear-gradient(#fff 0 0) content-box,
+    linear-gradient(#fff 0 0);
+    linear-gradient(#fff 0 0) content-box,
+    linear-gradient(#fff 0 0);
+
+  -webkit-mask-composite: xor;
+  mask-composite: exclude;
+  mask-composite: exclude;
+
+  pointer-events: none;
 }
+
+.container::before {
+  animation: borderGlow 4s linear infinite;
+}
+
+@keyframes borderGlow {
+  0% { filter: hue-rotate(0deg); }
+  100% { filter: hue-rotate(360deg); }
+}
+
 
 body.light::after {
   background: #0ea5e91f;
 }
 
 body.light .container {
-  background: rgba(0, 0, 0, 0.05);
+  background: rgba(255, 255, 255, 0.04);
   color: #111;
-  border-color: rgba(0, 0, 0, 0.08);
-  transition: all 0.3s ease;
-
+  backdrop-filter: blur(10px);
 }
 
 body.light textarea,
@@ -300,21 +332,32 @@ body, .container, textarea, select {
 /* Wave Animation */
 .wave {
   width: 100%;
-  height: 5px;
+  height: 44px;
   margin-top: 10px;
+  border-radius: 18px;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  gap: 4px;
+  padding: 0 8px;
+  overflow: hidden;
+  background: linear-gradient(180deg, rgba(255,255,255,0.08), rgba(255,255,255,0.03));
+  border: 1px solid rgba(255, 255,255, 0.1);
+}
+
+.wave-bar {
+  width: 6px;
+  min-width: 6px;
   border-radius: 999px;
-  background: linear-gradient(90deg, #00c6ff, #0072ff);
-  animation: none;
+  transform-origin: bottom center;
+  transform: scaleY(0.25);
+  background: linear-gradient(180deg, #67e8f9 0%, #3b82f6 55%, #1d4ed8 100%);
+  box-shadow: 0 0 10px rgba(59, 130, 246, 0.25);
 }
 
-.wave.active {
-  animation: wave 1s infinite linear;
-}
-
-@keyframes wave {
-  0% { transform: scaleX(1); }
-  50% { transform: scaleX(1.5); }
-  100% { transform: scaleX(1); }
+.wave.active .wave-bar,
+.wave.paused .wave-bar {
+  transition: transform 0.08s linear, opacity 0.08s linear;
 }
 
 @keyframes fadeUp {
@@ -326,4 +369,34 @@ body, .container, textarea, select {
     opacity: 1;
     transform: translateY(0) scale(0.98);
   }
+}
+
+/* Blob Background */
+.blob {
+  position: absolute;
+  width: 300px;
+  height: 300px;
+  border-radius: 50%;
+  filter: blur(100px);
+  opacity: 0.6;
+  
+  animation: float 6s ease-in-out infinite;
+}
+
+.blob1 {
+  background: #3b82f6;
+  top: 10%;
+  left: 20%;
+}
+
+.blob2 {
+  background: #22c55e;
+  bottom: 10%;
+  right: 20%;
+}
+
+@keyframes float {
+  0% { transform: translateY(0px); }
+  50% { transform: translateY(-20px); }
+  100% { transform: translateY(0px);  }
 }

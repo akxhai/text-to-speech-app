@@ -1,34 +1,33 @@
+const textInput = document.getElementById("text");
 const voiceSelect = document.getElementById("voiceSelect");
 const rate = document.getElementById("rate");
 const pitch = document.getElementById("pitch");
 const status = document.getElementById("status");
-const container = document.querySelector(".container");
-const textInput = document.getElementById("text");
 const wave = document.getElementById("wave");
 const speakBtn = document.getElementById("speakBtn");
-const stopBtn = document.getElementById("stopBtn");
 const pauseBtn = document.getElementById("pauseBtn");
 const resumeBtn = document.getElementById("resumeBtn");
-const toggleBtn = document.getElementById("themeToggle");
+const stopBtn = document.getElementById("stopBtn");
+const themeToggle = document.getElementById("themeToggle");
 const rateValue = document.getElementById("rateValue");
 const pitchValue = document.getElementById("pitchValue");
 const historyList = document.getElementById("historyList");
 const clearHistoryBtn = document.getElementById("clearHistoryBtn");
+const container = document.querySelector(".container");
+
 const waveformBars = [];
 let waveformFrame = 0;
 let waveformPhase = 0;
+let activeUtterance = null;
 let shouldSaveHistory = false;
 
 function buildWaveform() {
-  if (!wave) {
-    return;
-  }
+  if (!wave) return;
 
   wave.innerHTML = "";
   waveformBars.length = 0;
 
   const barCount = 24;
-
   for (let index = 0; index < barCount; index += 1) {
     const bar = document.createElement("span");
     bar.className = "wave-bar";
@@ -44,12 +43,9 @@ function stopWaveform() {
     waveformFrame = 0;
   }
 
-  if (!wave) {
-    return;
-  }
+  if (!wave) return;
 
   wave.classList.remove("active", "paused");
-
   waveformBars.forEach((bar, index) => {
     bar.style.transform = "scaleY(0.25)";
     bar.style.opacity = index % 3 === 0 ? "0.55" : "0.85";
@@ -57,13 +53,11 @@ function stopWaveform() {
 }
 
 function animateWaveform(isPaused = false) {
-  if (!waveformBars.length) {
-    return;
-  }
+  if (!waveformBars.length) return;
 
   const tick = () => {
-    const speechRate = Number(rate.value);
-    const speechPitch = Number(pitch.value);
+    const speechRate = Number(rate?.value || 1);
+    const speechPitch = Number(pitch?.value || 1);
     const speedFactor = isPaused ? 0.03 : 0.08 + speechRate * 0.08 + speechPitch * 0.015;
     const amplitudeFactor = isPaused ? 0.24 : 0.35 + speechRate * 0.18 + speechPitch * 0.12;
 
@@ -83,21 +77,66 @@ function animateWaveform(isPaused = false) {
       bar.style.opacity = `${0.38 + wavePulse * (0.42 + speechPitch * 0.08)}`;
     });
 
-    waveformFrame = requestAnimationFrame(tick);
+    waveformFrame = window.requestAnimationFrame(tick);
   };
 
   stopWaveform();
   wave.classList.add(isPaused ? "paused" : "active");
-  waveformFrame = requestAnimationFrame(tick);
+  waveformFrame = window.requestAnimationFrame(tick);
+}
+
+function setControlState(mode) {
+  if (!speakBtn || !pauseBtn || !resumeBtn || !stopBtn) return;
+
+  if (mode === "speaking") {
+    speakBtn.disabled = true;
+    pauseBtn.disabled = false;
+    resumeBtn.disabled = true;
+    stopBtn.disabled = false;
+    return;
+  }
+
+  if (mode === "paused") {
+    speakBtn.disabled = true;
+    pauseBtn.disabled = true;
+    resumeBtn.disabled = false;
+    stopBtn.disabled = false;
+    return;
+  }
+
+  speakBtn.disabled = false;
+  pauseBtn.disabled = true;
+  resumeBtn.disabled = true;
+  stopBtn.disabled = true;
+}
+
+function populateVoices() {
+  if (!voiceSelect || !window.speechSynthesis) return;
+
+  const voices = window.speechSynthesis.getVoices();
+  voiceSelect.innerHTML = "";
+
+  voices.forEach((voice, index) => {
+    const option = document.createElement("option");
+    option.value = index;
+    option.textContent = `${voice.name} (${voice.lang})`;
+    if (voice.default) option.selected = true;
+    voiceSelect.appendChild(option);
+  });
 }
 
 function getHistory() {
-  return JSON.parse(localStorage.getItem("ttsHistory")) || [];
+  try {
+    return JSON.parse(localStorage.getItem("ttsHistory")) || [];
+  } catch (error) {
+    return [];
+  }
 }
 
 function renderHistory() {
-  const history = getHistory();
+  if (!historyList) return;
 
+  const history = getHistory();
   historyList.innerHTML = "";
 
   if (!history.length) {
@@ -124,12 +163,7 @@ function renderHistory() {
 
 function saveToHistory(text) {
   const history = getHistory();
-
-  history.unshift({
-    text,
-    time: new Date().toLocaleString()
-  });
-
+  history.unshift({ text, time: new Date().toLocaleString() });
   localStorage.setItem("ttsHistory", JSON.stringify(history));
   renderHistory();
 }
@@ -139,180 +173,146 @@ function clearHistory() {
   renderHistory();
 }
 
-function setControlState(mode) {
-  if (mode === "speaking") {
-    speakBtn.disabled = true;
-    stopBtn.disabled = false;
-    pauseBtn.disabled = false;
-    resumeBtn.disabled = true;
-    return;
-  }
-
-  if (mode === "paused") {
-    speakBtn.disabled = true;
-    stopBtn.disabled = false;
-    pauseBtn.disabled = true;
-    resumeBtn.disabled = false;
-    return;
-  }
-
-  // idle
-  speakBtn.disabled = false;
-  stopBtn.disabled = true;
-  pauseBtn.disabled = true;
-  resumeBtn.disabled = true;
-}
-
-// Populate voices
-function populateVoices() {
-  const voices = speechSynthesis.getVoices();
-  voiceSelect.innerHTML = "";
-
-  voices.forEach((voice, index) => {
-    const option = document.createElement("option");
-    option.value = index;
-    option.textContent = `${voice.name} (${voice.lang})`;
-    voiceSelect.appendChild(option);
-  });
-}
-
-if ("speechSynthesis" in window) {
-  populateVoices();
-  speechSynthesis.onvoiceschanged = populateVoices;
-  setControlState("idle");
-  buildWaveform();
-  stopWaveform();
-} else {
-  status.textContent = "TTS is not supported in this browser.";
-  [speakBtn, stopBtn, pauseBtn, resumeBtn].forEach((button) => {
-    button.disabled = true;
-  });
-}
-
-// Update rate and pitch display
-if (rateValue) {
-  rateValue.textContent = Number(rate.value).toFixed(1);
-}
-if (pitchValue) {
-  pitchValue.textContent = Number(pitch.value).toFixed(1);
-}
-
-rate.addEventListener("input", () => {
-  if (rateValue) {
+function updateDisplayValues() {
+  if (rateValue && rate) {
     rateValue.textContent = Number(rate.value).toFixed(1);
   }
-});
-
-pitch.addEventListener("input", () => {
-  if (pitchValue) {
+  if (pitchValue && pitch) {
     pitchValue.textContent = Number(pitch.value).toFixed(1);
   }
-});
+}
 
-// Speak
+function applyTheme(isLight) {
+  document.body.classList.toggle("light", isLight);
+  if (themeToggle) {
+    themeToggle.textContent = isLight ? "☀️" : "🌙";
+  }
+  localStorage.setItem("theme", isLight ? "light" : "dark");
+}
+
 function speakText() {
-  const text = textInput.value;
+  if (!textInput) return;
 
-  if (!text.trim()) {
-    status.textContent = "⚠️ Enter text first!";
+  const text = textInput.value.trim();
+  if (!text) {
+    if (status) status.textContent = "⚠️ Enter text first!";
     return;
   }
 
-  speechSynthesis.cancel();
+  if (!window.speechSynthesis) {
+    if (status) status.textContent = "❌ Speech synthesis is not supported.";
+    return;
+  }
+
+  window.speechSynthesis.cancel();
+  shouldSaveHistory = true;
 
   const speech = new SpeechSynthesisUtterance(text);
+  const voices = window.speechSynthesis.getVoices();
+  speech.voice = voices[Number(voiceSelect?.value || 0)] || null;
+  speech.rate = Number(rate?.value || 1);
+  speech.pitch = Number(pitch?.value || 1);
 
-  // 🎯 Apply settings
-  const voices = speechSynthesis.getVoices();
-  speech.voice = voices[Number(voiceSelect.value)] || null;
-  speech.rate = Number(rate.value);
-  speech.pitch = Number(pitch.value);
-
-  // 🎧 Events
   speech.onstart = () => {
-    status.textContent = "🔊 Speaking...";
-    container.classList.add("speaking");
-    shouldSaveHistory = true;
-    animateWaveform(false);
+    if (status) status.textContent = "🔊 Speaking...";
+    container?.classList.add("speaking");
     setControlState("speaking");
+    animateWaveform(false);
   };
 
   speech.onend = () => {
-    status.textContent = "✅ Finished";
-    container.classList.remove("speaking");
+    if (status) status.textContent = "✅ Finished";
+    container?.classList.remove("speaking");
     stopWaveform();
     setControlState("idle");
     if (shouldSaveHistory) {
       saveToHistory(text);
     }
     shouldSaveHistory = false;
+    activeUtterance = null;
   };
 
   speech.onerror = () => {
-    status.textContent = "❌ Error";
-    container.classList.remove("speaking");
+    if (status) status.textContent = "❌ Stopped";
+    container?.classList.remove("speaking");
     stopWaveform();
-    shouldSaveHistory = false;
     setControlState("idle");
+    shouldSaveHistory = false;
+    activeUtterance = null;
   };
 
-  setControlState("speaking");
-  speechSynthesis.speak(speech);
+  activeUtterance = speech;
+  window.speechSynthesis.speak(speech);
 }
 
-// Stop
 function stopText() {
+  if (window.speechSynthesis) {
+    window.speechSynthesis.cancel();
+  }
   shouldSaveHistory = false;
-  speechSynthesis.cancel();
-  status.textContent = "⏹️ Stopped";
-  container.classList.remove("speaking");
+  activeUtterance = null;
+  if (status) status.textContent = "⏹️ Stopped";
+  container?.classList.remove("speaking");
   stopWaveform();
   setControlState("idle");
 }
 
-// Pause
 function pauseText() {
-  if (speechSynthesis.speaking) {
-    speechSynthesis.pause();
-    status.textContent = "⏸️ Paused";
-    animateWaveform(true);
-    setControlState("paused");
-  }
+  if (!window.speechSynthesis || !window.speechSynthesis.speaking) return;
+
+  window.speechSynthesis.pause();
+  if (status) status.textContent = "⏸️ Paused";
+  animateWaveform(true);
+  setControlState("paused");
 }
 
-// Resume
 function resumeText() {
-  if (speechSynthesis.paused) {
-    speechSynthesis.resume();
-    status.textContent = "▶️ Resumed";
-    animateWaveform(false);
-    setControlState("speaking");
+  if (!window.speechSynthesis || !window.speechSynthesis.paused) return;
+
+  window.speechSynthesis.resume();
+  if (status) status.textContent = "▶️ Resumed";
+  animateWaveform(false);
+  setControlState("speaking");
+}
+
+function init() {
+  updateDisplayValues();
+  buildWaveform();
+  stopWaveform();
+  setControlState("idle");
+  renderHistory();
+
+  if (window.speechSynthesis) {
+    populateVoices();
+    window.speechSynthesis.onvoiceschanged = populateVoices;
+  } else {
+    if (status) status.textContent = "❌ Speech synthesis is not supported in this browser.";
+    [speakBtn, pauseBtn, resumeBtn, stopBtn].forEach((button) => {
+      if (button) button.disabled = true;
+    });
+  }
+
+  const savedTheme = localStorage.getItem("theme");
+  applyTheme(savedTheme === "light");
+
+  if (rate) {
+    rate.addEventListener("input", updateDisplayValues);
+  }
+
+  if (pitch) {
+    pitch.addEventListener("input", updateDisplayValues);
+  }
+
+  if (speakBtn) speakBtn.addEventListener("click", speakText);
+  if (pauseBtn) pauseBtn.addEventListener("click", pauseText);
+  if (resumeBtn) resumeBtn.addEventListener("click", resumeText);
+  if (stopBtn) stopBtn.addEventListener("click", stopText);
+  if (clearHistoryBtn) clearHistoryBtn.addEventListener("click", clearHistory);
+  if (themeToggle) {
+    themeToggle.addEventListener("click", () => {
+      applyTheme(!document.body.classList.contains("light"));
+    });
   }
 }
 
-// Theme Toggle
-window.addEventListener("load", () => {
-  const savedTheme = localStorage.getItem("theme");
-
-  if (savedTheme === "light") {
-    document.body.classList.add("light");
-    toggleBtn.textContent = "☀️";
-  }
-
-  renderHistory();
-});
-
-speakBtn.addEventListener("click", speakText);
-stopBtn.addEventListener("click", stopText);
-pauseBtn.addEventListener("click", pauseText);
-resumeBtn.addEventListener("click", resumeText);
-clearHistoryBtn.addEventListener("click", clearHistory);
-
-toggleBtn.onclick = () => {
-  document.body.classList.toggle("light");
-
-  const isLight = document.body.classList.contains("light");
-
-  localStorage.setItem("theme", isLight ? "light" : "dark");
-  toggleBtn.textContent = isLight ? "☀️" : "🌙";
-};
+init();

@@ -1,50 +1,190 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>TTS App</title>
-  <link rel="stylesheet" href="style.css">
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Text-to-Speech Converter</title>
+
+    <link rel="stylesheet" href="style.css">
+
 </head>
+
 <body>
-<div class="blob blob1"></div>
-<div class="blob blob2"></div>
-<main class="container">
-  <h1>🔊 Text to Speech</h1>
 
-  <label for="text">Text</label>
-  <textarea id="text" placeholder="Enter text here..."></textarea>
+    <!-- Animated Background -->
+    <div class="blob blob1"></div>
+    <div class="blob blob2"></div>
 
-  <label for="voiceSelect">Voice</label>
-  <select id="voiceSelect"></select>
+    <main class="container">
 
-  <p id="status" aria-live="polite">Idle</p>
+        <!-- Header -->
+        <header class="header">
 
-  <label for="rate">Speed <span id="rateValue">1.0</span></label>
-  <input type="range" id="rate" min="0.5" max="2" step="0.1" value="1">
+            <h1>🔊Text-to-Speech</h1>
 
-  <label for="pitch">Pitch <span id="pitchValue">1.0</span></label>
-  <input type="range" id="pitch" min="0" max="2" step="0.1" value="1">
+            <p class="subtitle">
+                Convert your text into natural speech instantly.
+            </p>
 
-  <div id="wave" class="wave" aria-hidden="true"></div>
+        </header>
 
-  <div class="controls">
-    <button id="speakBtn" type="button" aria-label="Speak text">▶️</button>
-    <button id="stopBtn" type="button" aria-label="Stop speaking">⏹️</button>
-    <button id="pauseBtn" type="button" aria-label="Pause speaking">⏸️</button>
-    <button id="resumeBtn" type="button" aria-label="Resume speaking">⏵️</button>
-    <button id="themeToggle" type="button" aria-label="Toggle theme">🌙</button>
-  </div>
+        <!-- Text Area -->
+        <section class="input-section">
 
-  <section class="history-section" aria-labelledby="historyTitle">
-    <div class="history-header">
-      <h2 id="historyTitle">History</h2>
-      <button id="clearHistoryBtn" type="button">Clear</button>
-    </div>
-    <div id="historyList" class="history-list" aria-live="polite"></div>
-  </section>
-</main>
+            <label for="text">
+                📝 Text
+            </label>
 
-  <script src="script.js"></script>
+            <textarea
+                id="text"
+                placeholder="Type or paste your text here..."
+            ></textarea>
+
+        </section>
+
+        <!-- Voice Settings -->
+        <section class="settings">
+
+            <label for="voiceSelect">
+                🎤 Voice
+            </label>
+
+            <select id="voiceSelect"></select>
+
+            <label for="rate">
+                ⚡ Speed
+                <span id="rateValue">1.0</span>
+            </label>
+
+            <input
+                type="range"
+                id="rate"
+                min="0.5"
+                max="2"
+                step="0.1"
+                value="1"
+            >
+
+            <label for="pitch">
+                🎵 Pitch
+                <span id="pitchValue">1.0</span>
+            </label>
+
+            <input
+                type="range"
+                id="pitch"
+                min="0"
+                max="2"
+                step="0.1"
+                value="1"
+            >
+
+        </section>
+
+        <!-- Status -->
+        <div
+            id="status"
+            class="status"
+            aria-live="polite"
+        >
+            Idle
+        </div>
+
+        <!-- Waveform -->
+        <div
+            id="wave"
+            class="wave"
+            aria-hidden="true"
+        ></div>
+
+        <!-- Controls -->
+        <section class="controls">
+
+            <button
+                id="speakBtn"
+                type="button"
+                aria-label="Speak"
+                title="Speak"
+            >
+                ▶ Speak
+            </button>
+
+            <button
+                id="pauseBtn"
+                type="button"
+                aria-label="Pause"
+                title="Pause"
+            >
+                ⏸ Pause
+            </button>
+
+            <button
+                id="resumeBtn"
+                type="button"
+                aria-label="Resume"
+                title="Resume"
+            >
+                ▶ Resume
+            </button>
+
+            <button
+                id="stopBtn"
+                type="button"
+                aria-label="Stop"
+                title="Stop"
+            >
+                ■ Stop
+            </button>
+
+            <button
+                id="themeToggle"
+                type="button"
+                aria-label="Toggle Theme"
+                title="Toggle Theme"
+            >
+                🌙
+            </button>
+
+        </section>
+
+        <!-- History -->
+        <section
+            class="history-section"
+            aria-labelledby="historyTitle"
+        >
+
+            <div class="history-header">
+
+                <h2 id="historyTitle">
+                    📜 History
+                </h2>
+
+                <button
+                    id="clearHistoryBtn"
+                    type="button"
+                >
+                    Clear
+                </button>
+
+            </div>
+
+            <div
+                id="historyList"
+                class="history-list"
+                aria-live="polite"
+            >
+
+                <p class="history-empty">
+                    No previous texts yet.
+                </p>
+
+            </div>
+
+        </section>
+
+    </main>
+
+    <script src="script.js"></script>
+
 </body>
 </html>

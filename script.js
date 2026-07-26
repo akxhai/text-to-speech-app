@@ -18,7 +18,7 @@ const container = document.querySelector(".container");
 const waveformBars = [];
 let waveformFrame = 0;
 let waveformPhase = 0;
-let activeUtterance = null;
+
 let shouldSaveHistory = false;
 
 function buildWaveform() {
@@ -42,6 +42,8 @@ function stopWaveform() {
     cancelAnimationFrame(waveformFrame);
     waveformFrame = 0;
   }
+
+  waveformPhase = 0;
 
   if (!wave) return;
 
@@ -229,19 +231,18 @@ function speakText() {
       saveToHistory(text);
     }
     shouldSaveHistory = false;
-    activeUtterance = null;
   };
 
-  speech.onerror = () => {
-    if (status) status.textContent = "❌ Stopped";
+  speech.onerror = (event) => {
+    const expected = ["interrupted", "canceled"];
+    if (expected.includes(event.error)) return;
+    if (status) status.textContent = `❌ Error: ${event.error}`;
     container?.classList.remove("speaking");
     stopWaveform();
     setControlState("idle");
     shouldSaveHistory = false;
-    activeUtterance = null;
   };
 
-  activeUtterance = speech;
   window.speechSynthesis.speak(speech);
 }
 
@@ -250,7 +251,6 @@ function stopText() {
     window.speechSynthesis.cancel();
   }
   shouldSaveHistory = false;
-  activeUtterance = null;
   if (status) status.textContent = "⏹️ Stopped";
   container?.classList.remove("speaking");
   stopWaveform();

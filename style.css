@@ -155,30 +155,27 @@ input[type="range"] {
 
 .wave {
   display: flex;
-  align-items: flex-end;
+  align-items: center;
   justify-content: center;
   gap: 4px;
-  height: 48px;
+  height: 56px;
   margin: 6px 0 14px;
-  padding: 8px 10px;
+  padding: 6px 10px;
   border-radius: 16px;
   background: rgba(255, 255, 255, 0.06);
   border: 1px solid rgba(255, 255, 255, 0.08);
+  overflow: hidden;
 }
 
 .wave-bar {
   width: 5px;
   min-width: 5px;
+  height: 100%;
   border-radius: 999px;
-  transform-origin: bottom center;
+  transform-origin: center;
   transform: scaleY(0.25);
   background: linear-gradient(180deg, #67e8f9, #3b82f6 60%, #1d4ed8);
   box-shadow: 0 0 8px rgba(59, 130, 246, 0.28);
-}
-
-.wave.active .wave-bar,
-.wave.paused .wave-bar {
-  transition: transform 0.08s linear, opacity 0.08s linear;
 }
 
 .controls {
@@ -304,10 +301,12 @@ button:disabled {
 }
 
 @keyframes float {
+
   0%,
   100% {
     transform: translateY(0px);
   }
+
   50% {
     transform: translateY(-18px);
   }
